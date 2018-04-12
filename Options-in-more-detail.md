@@ -7,6 +7,8 @@ Adds an audio stream to the output webm. Audio bitrate gets chosen automatically
 * HQ mode: 96 - 192 kbps
 * Audio showcase mode: 96 - 192 kbps (also higher bitrates get chosen sooner)  
 
+The script will also attempt to copy the input audio stream, if a) it has the same codec (Vorbis or Opus, based on the -n flag), b) the audio bitrate of the input is less or equal the one chosen by the script and c) the trim mode isn't being used.
+
 Audio mode is off by default, but gets used automatically while using the audio showcase mode, so there's no need for the -a flag, if you already have to -c flag set.
 
 ### HQ (high quality) mode:
