@@ -6,6 +6,7 @@ The script will try to copy the input audio stream if three requirements are met
 * Has the same codec (Vorbis or Opus, based on the -n flag)
 * The audio bitrate is less or equal the one being chosen by the script
 * Trim mode is inactive
+
 If you want to apply audio filters via the -f flag, while the script tries to copy the input audio stream, then ffmpeg will throw an error (as you can't apply filters without encoding). To avoid this error use the trim mode for such files and simply hit enter, when asked for further input.
 
 ### VP9 and -tune ssim:
