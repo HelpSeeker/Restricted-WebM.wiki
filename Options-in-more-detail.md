@@ -38,3 +38,17 @@ The script cycles through 3 bitrate modes and during each bitrate mode it adjust
 
 ### Filters:
 Here you can enter your usual ffmpeg filters. This string will be used directly in the ffmpeg command, so it'll throw an error if you make any mistakes in it. Note that using the scale filter will disable automatic downscaling, so if you want to force the input resolution or have a min. resolution higher than 180p, use the scale filter manually.
+
+Normally it doesn't matter in which sequence the individual filters are lined up, but that changes if:
+
+- audio and video filters will be applied at the same time  
+
+AND
+  
+- automatic downscaling shall be used  
+
+In such a case **audio filters must come before video filters**. For example:
+
+``` -f "[0:a]afade=t=out:st=60:d=5;[0:v]fade=t=out:st=60:d=5" ```
+
+These filters will fade out the video and audio after 60 seconds, over the course of 5 seconds. It's also important to use quotes, as audio and video filters need to be seperated by ; . 
