@@ -15,6 +15,6 @@ The -tune ssim option leads to better results while using VP8. VP9 doesn't offer
 
 ### Pictures with transparency:
 
-VP8 (and perhaps VP9, haven't tested it yet) is unable to handle input images with transparency (e.g. RGBA png files). It seems like there is a bug that forces the user to deactivate the alternate reference frame manually (should be off by default) in order to be able to use such pictures. Since I can't think of a way to detect those pictures with ffprobe, I'll leave it to the user to make sure, that no input picture has an alpha channel.
+VP8 (and perhaps VP9, haven't tested it yet) is unable to handle input images with transparency (e.g. RGBA png files). It seems like there is a bug that prevents those pictures to work with the alternate reference frame. Since I can't think of a way to detect those pictures with ffprobe and the script uses the alternate reference frame for all 2-pass encodes, I'll leave it to the user to make sure, that no input picture has an alpha channel.
 
 **Gifs are the exception for this problem.** The script gives them their own ffmpeg commands.
