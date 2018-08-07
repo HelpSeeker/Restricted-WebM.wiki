@@ -18,3 +18,11 @@ The -tune ssim option leads to better results while using VP8. VP9 doesn't offer
 VP8 (and perhaps VP9, haven't tested it yet) is unable to handle input images with transparency (e.g. RGBA png files). It seems like there is a bug that prevents those pictures to work with the alternate reference frame. Since I can't think of a way to detect those pictures with ffprobe and the script uses the alternate reference frame for all 2-pass encodes, I'll leave it to the user to make sure, that no input picture has an alpha channel.
 
 **Gifs are the exception for this problem.** The script gives them their own ffmpeg commands.
+
+### Wrong color matrix:
+
+When using input videos with a BT.709 color matrix, converting them to VP8 webms will lead to the colors being slightly off. The reason is that VP8 only supports the BT.601 color matrix. I'm currently working on detecting those videos automatically with ffprobe. Until then apply the filter 
+```colormatrix=bt709:bt601```
+, but be certain that your input really has the BT.709 color matrix. Using this filter for a BT.601 input, will also lead to wrong colors.
+
+VP9 doesn't have this problem.
