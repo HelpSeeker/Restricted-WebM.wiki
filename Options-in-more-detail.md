@@ -20,11 +20,11 @@ This mode does three things to ensure a higher quality output.
 * 2-pass encoding
 * Minimum audio bitrate of 96kbps 
 
-It should be mentioned, that HQ mode (despite its name) in rare occasions doesn't produce superior results compared to the normal mode. The reason for that is VP8's 2-pass encoding (not sure if VP9 suffers the same problems).
+It should be mentioned, that HQ mode (despite its name) in rare occasions doesn't produce superior results compared to the normal mode. Mainly if the video bitrate is less than 200Kbps. The reason for that is VP8's 2-pass encoding (not sure if VP9 suffers the same problems).
 
 VP8's 2-pass encoding delivers better results at high bitrates, but at the lower end of the spectrum it becomes a wildcard. In my experience it tends to prioritize the wrong details (e.g. stuff in the background becomes more detailed, while facial features suffer a loss in quality) and has problems when there are both calm and hectic scenes in the same video, as it assigns too much bitrate to the hectic scenes (you might not even notice, when we're talking about fast movements) and leaves the calmer scenes with a lot of compression artifacts.
 
-This is at least the standard behaviour. Thanks to some tweaks to the alternate reference frame, this script should deliver superior results with 2-pass encoding, even at low video bitrates. 
+**To summarize:** In general HQ mode will produce better looking webms with a smaller resolution. If the video bitrate is less than 200Kbps it's usually better to stick with single pass or do both and compare the results.
 
 ### Newer codecs:
 VP9/Opus are the successors of VP8/Vorbis and produce better results, especially at low bitrates. If a website allows webms with those codecs and you don't mind (much) longer encoding times, then go for them.
@@ -56,7 +56,7 @@ In such a case **audio filters must come before video filters**. For example:
 These filters will fade out the video and audio after 60 seconds, over the course of 5 seconds. It's also important to use quotes, as audio and video filters need to be separated by ; . 
 
 ### Undershoot limit:
-The initial video bitrate calculation is no exact science and the final output size heavily depends on what footage the video is showing. The undershoot limit prevents the script from stopping / going on to the next file, when it doesn't utilize a certain percentage of the given file size limit (default 90%). Can range from 0 (completely disabled) to 1 (has to be exactly the file size limit). I wouldn't go higher than 0.95, as it only leads to a lot more encoding attempts for a minimal gain.
+The initial video bitrate calculation is no exact science and the final output size heavily depends on what footage the video is showing. The undershoot limit prevents the script from stopping / going on to the next file, when it doesn't utilize a certain percentage of the given file size limit (default 75%). Can range from 0 (completely disabled) to 1 (has to be exactly the file size limit). Personally I use 0.9 most of the time, which works fine. I wouldn't go higher than 0.95 though, as it only leads to a lot more encoding attempts for a minimal gain.
 
 ### Iterations:
 The script cycles through 3 bitrate modes and during each bitrate mode it adjusts the bitrate several times. With the -i flag you can specify how many encoding attempts there will be for each bitrate mode (default: 3). Additionally the script will make i*2 attempts (so by default 6) once it got a webm within the file size limit, but not above the undershoot limit.
@@ -70,3 +70,8 @@ This option overrides the default threshold and provides an easy way to define a
 
 The bpp (bits per pixel) value is a quality control factor and mainly used to determine how much to downscale the output. Basically: Higher bpp threshold -> smaller output resolution -> higher perceived quality. By default the normal mode uses a bpp threshold of 0.04, while HQ and audio showcase mode aim at 0.075.  
 Setting a custom bpp threshold lets you further improve the quality of your webm at the cost of resolution. Note that values between 0.1 and 0.2 should already provide very high quality output.
+
+### HQ min. audio bitrate:
+
+HQ mode is supposed to produce higher quality webms. This holds true for both video and audio. During HQ mode there's higher minimum audio bitrate. By default it's 96Kbps, which is a decent bitrate for Vorbis (comparable to MP3@128Kbps; see [Results of the public multiformat listening test - July 2014](http://listening-test.coresv.net/results.htm)).   
+This minimum audio bitrate can become troublesome for very long webms with a relatively small file size limit (e.g. 4MB for a 4 minute long video) or if you don't want to waste the bitrate on human speech. With this option you can reduce the minimum audio bitrate (or increase it for whatever reason) for HQ mode. Setting it to anything between 0 and 48 will produce the same results audio-wise as the normal mode.
