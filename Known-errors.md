@@ -24,14 +24,3 @@ VP8 (and perhaps VP9, haven't tested it yet) is unable to handle input images wi
 When using input videos with a BT.709 color matrix, converting them to VP8 or SD VP9 webms will lead to the colors being slightly off. The reason is that the encoder switches to the BT.601 color matrix. For VP8 that's always the case as it doesn't support any other color matrix. VP9 uses BT.709 for HD, BT.601 for SD footage (that's pretty much the norm nowadays). I'm currently working on detecting those videos automatically with ffprobe. Until then apply the filter 
 ```colormatrix=bt709:bt601```
 , but be certain that your input really has the BT.709 color matrix. Using this filter for a BT.601 input, will also lead to wrong colors.
-
-## Fast encoding mode and time based filters:
-
-During the fast encoding mode the initial video gets split into several parts, which then get encoded separately but at the same time. In general this has no influence on the applied filters. If you e.g. use crop=400:400:0:50, it'll get applied to all individual clips. However, it gets problematic if a filter has a time based setting.  
-
-```fade=t=out:st=60:d=5```  
-
-This filter is supposed to fade the video to black after 60 seconds over the course of 5 seconds. But now here's the problem: This filter gets applied to every individual clip, not the combined video. So you either have no fade at all (if the clips are less than 60 seconds long) or you have a fade to black during each clip until the next one begins.
-
-I don't see any solution to this problem. Such a filter can only be applied if you encode the webm in one go.  
-So remember: **If you have to specify a time code for a filter, don't use the fast encoding mode.**
