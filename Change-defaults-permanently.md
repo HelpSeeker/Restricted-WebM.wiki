@@ -6,18 +6,15 @@ If you open the script with a text editor, you'll see the following section at t
 # Default settings
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-# Don't touch these, unless you want to mess with / break the script's main functionality
+# These values represent the script's default behaviour
 trim_mode=false
 audio_mode=false
 hq_mode=false
 showcase=false
 new_codecs=false
 parallel_convert=false
-audio_bitrate=0
-audio_settings="-an"
-start_time=0
-user_scale=false
-user_bpp=false
+parallel_afilter=false
+ask_parallel_afilter=true
 
 # These values change the default limits of the script
 file_size=3
@@ -60,6 +57,24 @@ parallel_convert=true
 parallel_process=6
 ```
 Only if both variables have a custom value will the fast encoding mode be used. Otherwise the script will revert to its normal behaviour.
+
+## Audio filter prompt
+
+The audio filter prompt only appears under specific circumstances (see [the fast encoding mode wiki page](https://github.com/HelpSeeker/Restricted-Webm/wiki/Fast-encoding-mode#time-based-filters) for more infos).  
+If this prompt annoys you, take a look at these two variables
+```
+parallel_afilter=false
+ask_parallel_afilter=true
+```
+**parallel_afilter** sets the default behaviour of the script during fast encoding mode.
+  
+_true_ ... The script will apply audio filters, if there are any present.  
+_false_ ... The script won't apply audio filters.  
+
+**ask_parallel_afilter** controls whether or not the prompt appears.  
+
+_true_ ... The prompt will appear. parallel_afilter's default doesn't matter as it gets overwritten.  
+_false_ ... No prompt will appear. The script will fall back on parallel_afilter's default value.  
 
 ## Limits/thresholds
 
