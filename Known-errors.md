@@ -9,6 +9,24 @@ The script will try to copy the input audio stream if three requirements are met
 
 If you want to apply audio filters via the -f flag, while the script tries to copy the input audio stream, then ffmpeg will throw an error (as you can't apply filters without encoding). To avoid this error use the trim mode for such files and simply hit enter, when asked for further input.
 
+## Only audio filters:
+
+Currently you can't pass only audio filters with this script. For example  
+
+`-f volume=0.5`  
+
+will throw an error, because of the automatic downscaling. The final filter string would look like this  
+
+`-filter_complex volume=0.5,scale=-2:480`  
+
+and goes against ffmpeg's filter syntax. Currently you can solve this by scaling manually  
+
+`-f "[0:a]volume=0.5;[0:v]scale=-2:480"`  
+
+or applying an arbitrary video filter  
+
+`-f "[0:a]volume=0.5;[0:v]crop=iw:ih"`  
+
 ## VP9 and -tune ssim:
 
 The -tune ssim option leads to better results while using VP8. VP9 doesn't offer this option (despite ffmpeg's internal documentation saying the opposite), so you'll see an error message when using VP9 (*Failed to set VP8E_SET_TUNING codec control: Invalid parameter. Additional information: Option --tune=ssim is not currently supported in VP9.*). This message however can be safely ignored, as ffmpeg ignores the -tune option and continues as usual.
