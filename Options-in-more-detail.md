@@ -20,15 +20,19 @@ This mode does three things to ensure a higher quality output.
 * 2-pass encoding
 * Minimum audio bitrate of 96kbps 
 
-It should be mentioned, that HQ mode (despite its name) in rare occasions doesn't produce superior results compared to the normal mode. Mainly if the video bitrate is less than 200Kbps. The reason for that is VP8's 2-pass encoding (not sure if VP9 suffers the same problems).
+It should be mentioned, that HQ mode (despite its name) doesn't always produce superior results compared to the normal mode. Mainly if the video bitrate is less than 200Kbps. The reason for that is VP8's 2-pass encoding.
 
-VP8's 2-pass encoding delivers better results at high bitrates, but at the lower end of the spectrum it becomes a wildcard. In my experience it tends to prioritize the wrong details (e.g. stuff in the background becomes more detailed, while facial features suffer a loss in quality) and has problems when there are both calm and hectic scenes in the same video, as it assigns too much bitrate to the hectic scenes (you might not even notice, when we're talking about fast movements) and leaves the calmer scenes with a lot of compression artifacts.
+VP8's 2-pass encoding delivers better results at high bitrates, but at the lower end of the spectrum it becomes a wildcard. Consistency is the keyword. Single pass tends to produce a much more consistent visual quality throughout the whole video. 2-pass on the contrary will make some frames look much better and others a lot worse. This shift of quality between scenes is jarring and will make the video look worse as a result. 
 
-**To summarize:** In general HQ mode will produce better looking webms with a smaller resolution. If the video bitrate is less than 200Kbps it's usually better to stick with single pass or do both and compare the results.
+VP9 doesn't suffer the same problem and should always be used in combination with HQ mode.
+
+**To summarize:** In general HQ mode will produce better looking webms with a smaller resolution. If the video bitrate is less than 200Kbps and you use VP8, it's usually better to stick with single pass or do both and compare the results.
 
 ## Newer codecs:
-VP9/Opus are the successors of VP8/Vorbis and produce better results, especially at low bitrates. If a website allows webms with those codecs and you don't mind (much) longer encoding times, then go for them.
+VP9/Opus are the successors of VP8/Vorbis and produce better results, especially at low bitrates. If a website allows webms with those codecs and you don't mind (much) longer encoding times, then go for them.  
 
+Please note, that VP9 should only be used in combination with HQ mode. Single pass VP9 is in my opinion broken and has the potential to produce worse results than VP8.
+  
 ## Fast encoding mode:  
 
 See the [fast encoding mode wiki page](https://github.com/HelpSeeker/Restricted-Webm/wiki/Fast-encoding-mode).
