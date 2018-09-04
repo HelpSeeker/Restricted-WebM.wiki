@@ -40,7 +40,7 @@ Running a great number of ffmpeg instances parallel consumes quite a bit of RAM.
 ### Time-based filters
 
 This problem is fairly obvious. Splitting the original video into separate parts prevent ffmpeg from applying time-based filters correctly. Telling it to fade to black after 90 seconds has no effect, if each individual clip is only 50 seconds long.
-The exception to this shortcoming are audio filters. Due to the audio getting encoded in one go, you can still apply audio time-based filters like you always would. However, this may take a long time. Therefore the script prompts the user once at the very beginning whether or not it should assume (any) audio filters, if
+The exception to this shortcoming are audio filters. Due to the audio getting encoded in one go, you can still apply audio time-based filters like you always would. However, this may take a long time (an explanation can be found further down). Therefore the script prompts the user once at the very beginning whether or not it should assume (any) audio filters, if
 
 * the fast encoding mode is active
 * the user set custom filters
@@ -59,10 +59,10 @@ Assume audio filters?
 ```
 
 **Why may it take long?** Because of two factors playing together.  
-1. The user defined filters are one long string. The script doesn't know which filters get applied. They could be video filters or audio filters.  
+1. The user defined filters are one long string. The script doesn't know which filters get applied. They could be video or audio filters.  
 2. ffmpeg doesn't suppress the video stream, if video filters get applied.  
 
-Knowing these two facts, there can be 3 possible outcomes when trying to only encode the audio:
+Knowing these two facts, there can be 2 possible outcomes when trying to only encode the audio:
 1. The user told the script that there will be no audio filters -> no filter string gets applied -> fast audio-only conversion
 2. The user told the script that there will be audio filters -> filter string gets applied -> video stream can't be suppressed -> ffmpeg falls back on a default video encoder (in this case libtheora) -> slow video/audio conversion
 
