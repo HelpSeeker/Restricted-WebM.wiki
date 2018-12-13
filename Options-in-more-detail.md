@@ -23,35 +23,86 @@ libvpx offers like many other encoders single pass and 2-pass encoding. 2-pass i
 Single pass should only be used when working with very low bitrates (<200-300Kbps in my experience). In these situations single pass encoding provides a more consistent quality, which ultimately looks better.
 
 ### -ss, --start <...>
-Alternative to [--trim](https://github.com/HelpSeeker/Restricted-WebM/wiki/Options-in-more-detail/#-t---trim) to get the start time for trimming. The input value must be in seconds and will get applied to all input videos.
+Alternative to `--trim` to get the start time for trimming. The input value must be in seconds and will get applied to all input videos.
 If an input video is shorter than the specified start time, the file will be skipped.
 
 ### -to, --end <...>
-Alternative to [--trim](https://github.com/HelpSeeker/Restricted-WebM/wiki/Options-in-more-detail/#-t---trim) to get the end time for trimming. The input value must be in seconds and will get applied to all input videos.
+Alternative to `--trim` to get the end time for trimming. The input value must be in seconds and will get applied to all input videos.
 If an input video is shorter than the specified end time, the file will be skipped.
 
 ### --subtitles
-Enables subtitle output. By default the script will discard all soft subtitles. With this flag set text-based subtitles will be converted to WebVTT. Image-based subtitles on the other hand aren't WebM compatible and can't be easily converted to text-based subtitles. If the script encounters such subtitles it will either skip the file or change the output container to MKV (based on the --mkv-fallback flag).  
+Enables subtitle output. By default the script will discard all soft subtitles. With this flag set text-based subtitles will be converted to WebVTT. Image-based subtitles on the other hand aren't WebM compatible and can't be easily converted to text-based subtitles. If the script encounters such subtitles it will either skip the file or change the output container to MKV (based on the `--mkv-fallback` flag).  
 Please note that trimming input with the subtitles flag set will increase the overall encoding duration. The reason is that the script needs to switch from input to output seeking in order to properly trim subtitles. I plan on addressing this unwanted behaviour asap.
 
 ## Advanced options
 
-Option | Description
------- | -----------
-`-u, --undershoot <...>` | Specify a minimum file size. It's specified as percentage of the upper file size limit. 0 -> no lower limit. 1 -> exactly the upper file size limit. Values up to 0.95 are usually no problem. Anything above will lead to a lot more encoding attempts for minimal gain. Default: 0.75
-`-i, --iterations <...>` | Limit the maximum amount of encoding attempts. The script will make max. ix3 attempts to get the WebM below the file size limit. Additionally it will max. ix2 attempts to raise it above the undershoot limit. Default: 3
-`-fs, --force-stereo` | Force 2 channel output audio
-`-bf, --basic-format` | Ensure that the output only contains one video and max. one audio stream. This option has no influence on the number of subtitles
-`-mih, --min-height <...>` | Specify min. output height. This option can't be used to upscale a video. Default: 240
-`-mah, --max-height <...>` | Specify max. output height. Might be useful if you think the script doesn't apply enough downscaling (e.g. very difficult footage)
-`--bpp <...>` | Define target bits per pixel value. Higher numbers mean a higher output quality at the cost of further of downscaling / frame rate reduction. Recommended values (based on my experience): 0.075 for high, 0.04 for moderate, <0.02 for low quality WebMs. Difficult footage will need higher values while easy footage can stand lower ones. Default: 0.075
-`--min-fps <...>` | Specify min. output frame rate. This option can't be used to raise the original frame rate. Default: 24
-`--max-fps <...>` | Specify max. output frame rate. To force a custom frame rate, either use `--max-fps x -min-fps x` or ffmpeg's fps filter
-`--opus` | Use Opus as audio codec. This option is required to allow stream copying for Opus audio. Please note, ffmpeg currently has problems with certain surround sound configurations (see this [bugtracker](https://trac.ffmpeg.org/ticket/5718)). In such a case Vorbis will be used as fallback
-`--min-audio <...>` | Specify a min. audio channel (!) bitrate. Can be used to raise the output audio bitrate. Default: 24
-`--max-audio <...>` | Specify a max. audio channel (!) bitrate. Currently it can't be lowered below 24Kbps. Default: 96
-`--mkv-fallback` | Use MKV as fallback container, when the input has image-based subtitles. Image-based subtitles can't be easily converted to text-based subtitles (which is necessary for WebM support) and will throw an error without this option set. Has no effect without the `--subtitles` flag
-`--no-filter-firstpass` | Disable custom filters (via `-f <...>`) during the first pass when using 2-pass encoding. This can be useful when resource intensive filters get applied (e.g. nlmeans)
-`--no-copy` | Disable audio stream copying
-`--force-copy` | Force audio stream copying even if the bitrate is likely too high to achieve good enough video results. This option has no influence on audio streams that aren't WebM compatible, when audio filters are used or when the input gets trimmed
-`--debug` | Prints the ffmpeg commands instead of executing them. Produces no output files. User gets prompted for the output size in MiB
+### -u, --undershoot <...>
+In addition to a max. file size limit, a min. file size limit can be set with this option. This undershoot limit is specified as percentage of the file size limit. 0 will disable the limit, 1 will require the output to be exactly the file size limit.  
+Values up to 0.95 work well enough. Everything above will lead to many more encoding attempts for minimal gain. Default is 0.75.
+
+### -i, --iterations <...>
+The script will make several attempts if the WebM initially doesn't fit in the specified file size range. The amount of attempts depends on this option.  
+
+* i attempts per bitrate mode (VBR with qmax, VBR without qmax and CBR) to fit the WebM within the file size limit
+* i*2 attempts to raise the WebM above the undershoot limit  
+
+Default: 3.
+
+### -fs, --force-stereo
+Forces stereo output audio. Please consider this option when working with low file size limits (unless you have mono input). It will improve both audio and video quality.
+
+### -bf, --basic-format
+Restricts the output to only have one video and one audio stream (which most people think of when talking about videos).  
+This option has no effect on the amount of subtitles streams or when audio isn't enabled.
+
+### -mih, --min-height <...>
+To ensure a certain minimum quality the script will downscale the output automatically. This option lets you specify a min. output height.  
+Can't be used to upscale the input. Default: 240.
+
+### -mah, --max-height <...>
+Just like `--min-height` to set a max. output height. Might be useful if you think the script doesn't downscale aggressive enough.
+
+### --bpp <...>
+A bits per pixel value is used to ensure a min. quality. It controls how much the script scales down or reduces the frame rate of the output.  
+In my experience 0.075 will lead to high, 0.04 to moderate and <0.02 to low quality output. Default: 0.075. Please note that bpp doesn't take the footage itself into account. Videos with a lot of movement will need a higher value to look as good as calm scenes.
+
+### --min-fps <...>
+The equivalent of `--min-height` but for the output frame rate. This option can't be used to increase the original frame rate. Default: 24
+
+### --max-fps <...>
+The equivalent of `--max-height` but for the output frame rate. This option can't be used to decrease the frame rate below the `--min-fps` threshold.
+
+### --opus
+Use Opus as output audio codec. Also allows input Opus streams to be copied.  
+There's currently a problem with some surround sound configurations (see this [bugtracker](https://trac.ffmpeg.org/ticket/5718)). If Opus fails to encode the audio, Vorbis will be used as fallback.
+
+### --min-audio <...>
+Specify the min. bitrate per audio channel in Kbps. Default: 24.
+
+### --max-audio <...>
+Specify the max. bitrate per audio channel in Kbps.  
+Currently it can't be used to lower the bitrate below 24Kbps, even if `--opus` is set.  
+Using values above 96Kbps has no effect, as the script doesn't assign such high bitrates.
+
+### --mkv-fallback
+As mentioned in the --subtitle description, image-based subtitles can't be easily converted to text-based subtitles. If this flag is set, the output container will be changed to MKV to allow copying these problematic subs.
+It has no effect without `--subtitles` enabled.
+
+### --no-filter-firstpass
+Disable custom filters (via `--filter`) during the first pass when using 2-pass encoding. This can be useful when resource intensive filters get applied (e.g. nlmeans).
+
+### --no-copy
+To avoid unnecessary losses, the script copies input audio streams if these prerequisites are met:
+
+* codec is Vorbis (or Opus, if `--opus` is used)
+* audio bitrate is less or equal the one chosen by the script
+* no audio filters are specified
+* output doesn't get trimmed
+
+This flag lets you disable this behaviour entirely.
+
+### --force-copy
+Overrides the second prerequisite mentioned above. For example: Even if the script decides to encode stereo audio at 96Kbps, a 128Kbps input audio stream will get copied. It's also useful for input audio streams with very high bitrates (>96Kbps per channel), which this script will never choose.
+
+### --debug
+Prints the ffmpeg commands instead of executing them. The output size will be determined by prompting the user for input.
