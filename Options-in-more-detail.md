@@ -32,7 +32,7 @@ If an input video is shorter than the specified end time, the file will be skipp
 
 ### --subtitles
 Enables subtitle output. By default the script will discard all soft subtitles. With this flag set text-based subtitles will be converted to WebVTT. Image-based subtitles on the other hand aren't WebM compatible and can't be easily converted to text-based subtitles. If the script encounters such subtitles it will either skip the file or change the output container to MKV (based on the `--mkv-fallback` flag).  
-Please note that trimming input with the subtitles flag set will increase the overall encoding duration. The reason is that the script needs to switch from input to output seeking in order to properly trim subtitles. I plan on addressing this unwanted behaviour asap.
+Please note that trimming with the subtitles flag set will increase the overall encoding duration. The reason being that the script will switch from input to output seeking ([explanation what this means](https://trac.ffmpeg.org/wiki/Seeking)) in order to ensure properly trimmed subtitles. Otherwise cutting mid-sentence would results in messed up timestamps.
 
 ## Advanced options
 
@@ -103,6 +103,15 @@ This flag lets you disable this behaviour entirely.
 
 ### --force-copy
 Overrides the second prerequisite mentioned above. For example: Even if the script decides to encode stereo audio at 96Kbps, a 128Kbps input audio stream will get copied. It's also useful for input audio streams with very high bitrates (>96Kbps per channel), which this script will never choose.
+
+### --no-qmax
+Allows to skip the first bitrate mode (VBR with qmax). `-qmax 50` is used to ensure a certain min. quality for each frame. While this helps to produce higher quality output, it also causes as min. file size that can't be lowered by changing the bitrate.  
+If your input videos have a high length/size ratio, it might be a good idea to skip the first bitrate mode entirely.
+
+### --audio-factor <...>
+Lets you influence the audio decision process. The script will choose the bitrate for each stream based on the the video's length, file size limit, overall channel count (all audio streams) and this audio factor.  
+If x is the factor defined by this option, then size_limit/x is the amount of space reserved for the audio bitrate. At least for audio channel bitrates <= 32Kbps. Everything above said value will be drawn out longer, as [Vorbis starts producing decent results at this point](http://listening-test.coresv.net/results.htm).  
+Default: 5.5
 
 ### --debug
 Prints the ffmpeg commands instead of executing them. The output size will be determined by prompting the user for input.
