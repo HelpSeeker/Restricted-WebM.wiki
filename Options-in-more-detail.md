@@ -34,6 +34,10 @@ If an input video is shorter than the specified end time, the file will be skipp
 Enables subtitle output. By default the script will discard all soft subtitles. With this flag set text-based subtitles will be converted to WebVTT. Image-based subtitles on the other hand aren't WebM compatible and can't be easily converted to text-based subtitles. If the script encounters such subtitles it will either skip the file or change the output container to MKV (based on the `--mkv-fallback` flag).  
 Please note that trimming with the subtitles flag set will increase the overall encoding duration. The reason being that the script will switch from input to output seeking ([explanation what this means](https://trac.ffmpeg.org/wiki/Seeking)) in order to ensure properly trimmed subtitles. Otherwise cutting mid-sentence would results in messed up timestamps.
 
+### --transparency
+Enables VP8 transparency. Useful to convert transparent animated GIFs or PNGs.  
+Using this option for input without transparency isn't advised as [the alternate reference frame needs to be disabled](https://trac.ffmpeg.org/ticket/5815) for it to properly work. This comes at the cost of a less efficient compression.  
+
 ## Advanced options
 
 ### -u, --undershoot <...>
