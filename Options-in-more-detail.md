@@ -1,121 +1,60 @@
-## Basic options
+## Common options
 
-### -t, --trim
-Allows you to trim each input video individually. The script will prompt the user to input a start and end time.  
-Both values must be specified in seconds. The `[HH:]MM:SS[.ms]` syntax is currently not supported.  
-If the prompt is left empty start will default to 0 and end to the duration of the video (same goes if 0 / the input duration is used). Please note that in such a case no additional option will be added to the ffmpeg command (in case you want to use a loop filters).  
-Invalid input will either lead to a ValueError or the current file to be skipped.
+Option | Description
+-------|------------
+-h, --help | Print the help text.
+-q, --quiet | Suppress non-error output by the script. This option has no influence on FFmpeg's verbosity (see --ffmpeg-verbosity to change it).
+-v, --verbose | Output verbose information. This option will print all settings, including those which are only accessible by editing the script. For each file it will output the general (i.e. doesn't change for different attempts) FFmpeg settings and for each attempt it will print the video/filter settings as well as the current, last and best output size.
+-a, --audio | Enable audio output. By default all present input audio streams will be used. This option has no effect if there's no input audio. If possible input audio streams get copied rather than reencoded.
+-s, --size SIZE | Set the output size limit in MB (default: 3).
+-f, --filters FILTERS | Use custom FFmpeg filters. See [FFmpeg's documentation](https://ffmpeg.org/ffmpeg-filters.html) for more details. Using [scale](https://ffmpeg.org/ffmpeg-filters.html#scale-1) will disable automatic downscaling and [fps](https://ffmpeg.org/ffmpeg-filters.html#fps-1) will disable automatic frame rate reduction. This option will reduce the encoding performance as it introduces an additional demuxing/muxing step.
+-p, --passes {1,2} | Set the amount of passes for libvpx (default 2). 2-pass encoding should be preferred as it allows for a better bitrate control and a more consistent quality. There are two exceptions to this rule. For very low bitrates (<200-300Kbps in my experience) and to avoid [this error](https://github.com/HelpSeeker/Restricted-WebM/wiki/Known-errors#animated-gifs-cut-short-when-using---transparency-with--p--passes-2) single pass encoding should be preferred.
+-u, --undershoot RATIO | Set min. output file size. The min. size gets specified as percentage of the max. output size (e.g. 75% of 3MB or 95% of 10MB). Accepts values from 0-1 (default: 0.75). 0 disables the min. size limit, 1 would require the script to exactly hit the max. size limit (which is pretty much impossible). Values up to 0.95 should cause no problems. Everything above will potentially lead to a lot more encoding attempts for a minimal gain.
+-i, --iterations ITER | Set the amount of iterations (encoding attempts) per bitrate mode (default: 3). There are three bitrate modes (VBR + qmax, VBR and CBR) and an enhance loop, which uses the same amount of iterations. Therefore the script is by default limited to 12 encoding attempts per input video. In practice it is very unlikely to need that many attempts though.
+-t, --threads THREADS | Specify the number of threads to use for video encoding (default: 1). Using more than a single thread will lead to slightly worse results due to libvpx only offering tile-based multithreading. In general libvpx handles multithreaded encoding rather poorly. Although it depends on your hardware and output resolution, don't expect more than 50-80% CPU usage even for very high thread counts.
+-ss, --start TIME | Start encoding the input at the specified timecode. Currently only supports seconds as input (fractional values are also allowed). If the time specified with this option exceeds the duration of the input, then both start and end time are ignored (i.e. the input gets converted in its full length).
+-to, --end TIME | Stop encoding the input at the specified timecode. Currently only supports seconds as input (factional values are also allowed). If the time specified with this option exceeds the duration of the input, then the end time is ignored. A potential start time will still be used.
+-fs, --force-stereo | Force all output audio streams to have 2 channels. This can help improve the output quality by sacrificing surround sound configurations and reducing the bitrate needed for such audio streams in the process. Please note that forcing stereo is not always desirable (e.g. mono input audio).
+-bf, --basic-format | Using this option will discard all audio streams, except the first one, to produce an output file with one video and one audio stream.
 
-### -a, --audio
-Enables audio conversion. By default the script will discard all input audio and only output one video stream. Once this flag is set, all audio streams will be transcoded.  
-The audio bitrate gets chosen automatically on a channel basis (the formula can be found in `utils/audio.py`). This means surround sound audio will receive a higher bitrate than stereo or mono audio. The current range is 24-96Kbps per audio channel (so 48-192Kbps for stereo audio). I do plan to include lower bitrates (in combination with downsampling) in the near future as well.
-The default codec used is Vorbis, but it's possible to switch to Opus.
+## Subtitle options
 
-### -s, --size <...>
-Sets the file size limit. By default the script will attempt to fit the output within 3MiB. The main focus lies on low file size limits, but it works well enough with high limits too.
+Option | Description
+-------|------------
+--subtitles | Enable subtitle support. This will map all input subtitles tracks and convert text-based input subtitles to WebVTT. In case of image-based subtitles the input file will either be entirely skipped or MKV will be used as fallback container (see --mkv-fallback). With --burn-subs enabled only the initial mapping of input subtitles will be done, while the output gets suppressed.
+--mkv-fallback | Image-based subtitles can't be easily converted to text-based subtitles. If this flag is set, the output container will be changed to MKV in order to allow copying these problematic subtitles.
+--burn-subs | Discard soft subtitles after the user burns them into the video (via one of many possible filters). This will prevent unnecessary subtitles tracks in the output. This option implies --subtitles and because of the lack of subtitle output, makes the usage of --mkv-fallback unnecessary.
 
-### -f, --filter <...>
-Applies custom [ffmpeg filters](https://ffmpeg.org/ffmpeg-filters.html). Both audio and video filters work. Using the scale filter will disable automatic downscaling and using the fps filter will disable automatic frame rate reduction.  
-For several reasons the script will make a few test encodes to analyse the nature of those filters (audio filters?, video filters?, resolution changing filters?). These are short clips (0.1 seconds), but if you apply very resource demanding filters like nlmeans you  will experience a certain delay before the script starts encoding the WebM.
+## Advanced video options
 
-### -p, --passes {1,2}
-libvpx offers like many other encoders single pass and 2-pass encoding. 2-pass is usually the preferred method. More so for libvpx, as the bitrate control during single pass encoding is basically broken. It will lead to overall better results as the encoder is able to distribute the bitrate more efficiently and in this particular case it reduces the amount of attempts to fit the WebM within the file size limit. Therefore 2-pass is the default.  
-Single pass should only be used when working with very low bitrates (<200-300Kbps in my experience). In these situations single pass encoding provides a more consistent quality, which ultimately looks better.
+Option | Description
+-------|------------
+--vp9 | Switch to VP9 as video coding format. VP9 is the successor of VP8. It offers a much better compression for low bitrates as well as support for some features VP8 is lacking (e.g. additional color spaces). The main drawback is its slower encoding speed and potential lack of support. Please note that this script doesn't offer any way to utilize VP9's lossless compression, as it would go against the goals of this script.
+--crf | Use libvpx's constrained quality mode for bitrate distribution instead of VBR. This may lead to a slightly better and more consistent quality at the cost of a less predictable output size. It can lead to more encoding attempts and/or a worse quality, if it prevents the script from fully utilizing the given size limit (e.g. 3.6MB output with --crf vs. 3.9MB output without).
+--no-qmax | Skip the first bitrate mode (VBR + qmax). This can reduce the encoding time for difficult input (low size limit, long duration or hectic movement), where the minimum quality set by qmax is likely to exceed the size limit by itself.
+--bpp BPP | Specify the target bpp (bits per pixel) value (default: 0.075). This value is used as a (very crude) measurement for the output quality. Higher values will result in a better quality. The output height and frame rate will be reduced to reach this target value (unless custom user filters or other thresholds prevent it). Personally I wouldn't go lower than 0.01 and higher than 0.1, although it depends on the input footage. Hectic scenes need a higher bpp value to look as good as calm scenes. 0.04 is often a good compromise between resolution/frame rate and quality for low size limits.
+--transparency | Enable alpha channel for the output (libvpx allows transparency for chroma subsampled VP8/VP9). This may be useful when converting animated GIFs to WebM. Please be aware that there is [a bug when using an alpha channel with 2-pass encoding](https://github.com/HelpSeeker/Restricted-WebM/wiki/Known-errors#animated-gifs-cut-short-when-using---transparency-with--p--passes-2). The option itself is a shortcut for --pix-fmt yuva420p. To avoid confusion it takes precedence over --pix-fmt and will overwrite its color space if specified afterwards. The opposite case (--pix-fmt overwriting --transparency) will throw an error.
+--pix-fmt FORMAT | Use the specified color space (default: yuv420p). In case of VP8 encoding, you can specify yuv420p or yuva420p (same as --transparency). VP9, however, supports are far larger range of possible color spaces as well as bit depths (see `ffmpeg -h encoder=libvpx-vp9` for a complete list).
+--min-height HEIGHT | The script may downscale the output automatically to ensure a certain quality. This option allows to specify a min. output height (default: 240). This threshold can't be used to upscale the input (you need to use a custom FFmpeg filter via -f/--filters for that). Very high thresholds (i.e. larger than or equal the input height) will therefore force the input resolution to remain unchanged.
+--max-height HEIGHT | Another (optional) height threshold. This option will set the max. output resolution and may be used to force further downscaling.
+--min-fps FPS | The script may reduce the frame rate of the output to ensure a certain quality. This option allows to specify a min. output height (default: 24). This threshold can't be used to increase the frame rate of the input (you need to use a custom FFmpeg filter via -f/--filters for that). High thresholds (i.e. larger than or equal the input frame rate) will therefore force the input frame rate to remain unchanged.
+--max-fps FPS | Another (optional) frame rate threshold. This option will set the max. frame rate and may be used to force a further frame rate reduction.
 
-### -ss, --start <...>
-Alternative to `--trim` to get the start time for trimming. The input value must be in seconds and will get applied to all input videos.
-If an input video is shorter than the specified start time, the file will be skipped.
+## Advanced audio options
 
-### -to, --end <...>
-Alternative to `--trim` to get the end time for trimming. The input value must be in seconds and will get applied to all input videos.
-If an input video is shorter than the specified end time, the file will be skipped.
+Option | Description
+-------|------------
+--opus | Use Opus as output audio format. Setting this option also allows input Opus streams to be copied. libopus may fail to encode certain surround sound configurations (see this [bugtracker](https://trac.ffmpeg.org/ticket/5718) for more infos). In such a case libvorbis will be used as fallback encoder (as FFmpeg's native Opus encoder unfortunately forces stereo output).
+--no-copy | Force all streams to get reencoded, even if they would be qualified for copying (i.e. audio output, no start time, no audio filters, allowed audio format and small enough bitrate).
+--force-copy | Ignore the bitrate when deciding whether or not to copy an audio stream. Despite its name, this option won't force-copy input audio streams no matter what (audio output, no start time, no audio filters and allowed audio format are still necessary conditions).
+--min-audio RATE | Set a min. audio channel bitrate in Kbps (default: 24). Everything less than or equal 6 Kbps will allow the script to freely choose from its full bitrate range (6-96 Kbps). Everything greater than or equal 24 Kbps will prevent the possibility of the audio getting downsampled.
+--max-audio RATE | Another (optional) audio channel bitrate threshold in Kbps. This option can be used to exceed the max. channel bitrate of 96 Kbps, but it can't be lower than 6 Kbps.
 
-### --subtitles
-Enables subtitle output. By default the script will discard all soft subtitles. With this flag set text-based subtitles will be converted to WebVTT. Image-based subtitles on the other hand aren't WebM compatible and can't be easily converted to text-based subtitles. If the script encounters such subtitles it will either skip the file or change the output container to MKV (based on the `--mkv-fallback` flag).  
-Please note that trimming with the subtitles flag set will increase the overall encoding duration. The reason being that the script will switch from input to output seeking ([explanation what this means](https://trac.ffmpeg.org/wiki/Seeking)) in order to ensure properly trimmed subtitles. Otherwise cutting mid-sentence would results in messed up timestamps.
+## Misc. options
 
-### --transparency
-Enables VP8 transparency. Useful to convert transparent animated GIFs or PNGs.  
-Using this option for input without transparency isn't advised as [the alternate reference frame needs to be disabled](https://trac.ffmpeg.org/ticket/5815) for it to properly work. This comes at the cost of a less efficient compression.  
-
-## Advanced options
-
-### -u, --undershoot <...>
-In addition to a max. file size limit, a min. file size limit can be set with this option. This undershoot limit is specified as percentage of the file size limit. 0 will disable the limit, 1 will require the output to be exactly the file size limit.  
-Values up to 0.95 work well enough. Everything above will lead to many more encoding attempts for minimal gain. Default is 0.75.
-
-### -i, --iterations <...>
-The script will make several attempts if the WebM initially doesn't fit in the specified file size range. The amount of attempts depends on this option.  
-
-* i attempts per bitrate mode (VBR with qmax, VBR without qmax and CBR) to fit the WebM within the file size limit
-* i*2 attempts to raise the WebM above the undershoot limit  
-
-Default: 3.
-
-### -fs, --force-stereo
-Forces stereo output audio. Please consider this option when working with low file size limits (unless you have mono input). It will improve both audio and video quality.
-
-### -bf, --basic-format
-Restricts the output to only have one video and one audio stream (which most people think of when talking about videos).  
-This option has no effect on the amount of subtitles streams or when audio isn't enabled.
-
-### -mih, --min-height <...>
-To ensure a certain minimum quality the script will downscale the output automatically. This option lets you specify a min. output height.  
-Can't be used to upscale the input. Default: 240.
-
-### -mah, --max-height <...>
-Just like `--min-height` to set a max. output height. Might be useful if you think the script doesn't downscale aggressive enough.
-
-### --bpp <...>
-A bits per pixel value is used to ensure a min. quality. It controls how much the script scales down or reduces the frame rate of the output.  
-In my experience 0.075 will lead to high, 0.04 to moderate and <0.02 to low quality output. Default: 0.075. Please note that bpp doesn't take the footage itself into account. Videos with a lot of movement will need a higher value to look as good as calm scenes.
-
-### --min-fps <...>
-The equivalent of `--min-height` but for the output frame rate. This option can't be used to increase the original frame rate. Default: 24
-
-### --max-fps <...>
-The equivalent of `--max-height` but for the output frame rate. This option can't be used to decrease the frame rate below the `--min-fps` threshold.
-
-### --opus
-Use Opus as output audio codec. Also allows input Opus streams to be copied.  
-There's currently a problem with some surround sound configurations (see this [bugtracker](https://trac.ffmpeg.org/ticket/5718)). If Opus fails to encode the audio, Vorbis will be used as fallback.
-
-### --min-audio <...>
-Specify the min. bitrate per audio channel in Kbps. Default: 24.
-
-### --max-audio <...>
-Specify the max. bitrate per audio channel in Kbps.  
-Currently it can't be used to lower the bitrate below 24Kbps, even if `--opus` is set.  
-Using values above 96Kbps has no effect, as the script doesn't assign such high bitrates.
-
-### --mkv-fallback
-As mentioned in the --subtitle description, image-based subtitles can't be easily converted to text-based subtitles. If this flag is set, the output container will be changed to MKV to allow copying these problematic subs.
-It has no effect without `--subtitles` enabled.
-
-### --no-filter-firstpass
-Disable custom filters (via `--filter`) during the first pass when using 2-pass encoding. This can be useful when resource intensive filters get applied (e.g. nlmeans).
-
-### --no-copy
-To avoid unnecessary losses, the script copies input audio streams if these prerequisites are met:
-
-* codec is Vorbis (or Opus, if `--opus` is used)
-* audio bitrate is less or equal the one chosen by the script
-* no audio filters are specified
-* output doesn't get trimmed
-
-This flag lets you disable this behaviour entirely.
-
-### --force-copy
-Overrides the second prerequisite mentioned above. For example: Even if the script decides to encode stereo audio at 96Kbps, a 128Kbps input audio stream will get copied. It's also useful for input audio streams with very high bitrates (>96Kbps per channel), which this script will never choose.
-
-### --no-qmax
-Allows to skip the first bitrate mode (VBR with qmax). `-qmax 50` is used to ensure a certain min. quality for each frame. While this helps to produce higher quality output, it also causes as min. file size that can't be lowered by changing the bitrate.  
-If your input videos have a high length/size ratio, it might be a good idea to skip the first bitrate mode entirely.
-
-### --audio-factor <...>
-Lets you influence the audio decision process. The script will choose the bitrate for each stream based on the the video's length, file size limit, overall channel count (all audio streams) and this audio factor.  
-If x is the factor defined by this option, then size_limit/x is the amount of space reserved for the audio bitrate. At least for audio channel bitrates <= 32Kbps. Everything above said value will be drawn out longer, as [Vorbis starts producing decent results at this point](http://listening-test.coresv.net/results.htm).  
-Default: 5.5
-
-### --debug
-Prints the ffmpeg commands instead of executing them. The output size will be determined by prompting the user for input.
+Option | Description
+-------|------------
+--no-filter-firstpass | Disable custom filters (see -f/--filter) during the first pass, when using 2-pass encoding. This can be useful to cut down the encoding time drastically for resource intensive filters (e.g. nlmeans).
+--ffmpeg-verbosity LEVEL | Change FFmpeg's verbosity (default: stats). Allowed are all loglevel values supported by FFmpeg (`quiet`, `panic`, `fatal`, `error`, `warning`, `info`, `verbose`, `debug`, `trace`) as well as a special level called `stats`, which is `error` with the -stats option added to show the encoding progress. If you want to see the encoding progress, you need to use `stats`, `info`, `verbose`, `debug` or `trace`. All other values will suppress it. Please note that FFmpeg *always* outputs to stderr, so if you want to pipe to an error log and don't want it littered with progress messages, use one of the quieter levels.
+--no-color | By default the script uses colors to make the potentially quite verbose output more readable. The colors are supposed to provide a stark difference between the different kinds of information and to be readable on different backgrounds. It wasn't the goal to make the output more aesthetically pleasing and in fact, I doubt I would be able to even if I wanted. Therefore this option can be used to disabled colorized output completely, just in case the colors make your eyes bleed. If you want colorized output, but are dissatisfied with the colors I chose, then you can change them in the beginning of the script (see: [ANSI escape codes](https://en.wikipedia.org/wiki/ANSI_escape_code#Colors)).
+--debug | Print the FFmpeg commands instead of running them. The output size can be entered manually to simulate the whole adjustment process.
